@@ -20,6 +20,14 @@
             <p id="message"></p>
 
             <h2>Your expenses</h2>
+            <div id="filters">
+                <input type="month" id="filter-month">
+                <input type="text" id="filter-category" placeholder="Filter by category">
+                <button type="button" id="clear-filters">Clear</button>
+            </div>
+
+            <p id="total"></p>
+            
             <ul id="expense-list"></ul>
         </main>
         <script src="/static/app.js"></script>

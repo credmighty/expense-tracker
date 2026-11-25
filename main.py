@@ -2,7 +2,8 @@ from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy.orm import Session
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
-
+from typing import Optional
+from datetime import date
 import models, schemas
 from database import engine, SessionLocal
 
@@ -38,8 +39,25 @@ def create_expense(expense: schemas.ExpenseCreate, db: Session = Depends(get_db)
 
 
 @app.get("/expenses", response_model=list[schemas.ExpenseOut])
-def list_expenses(db: Session = Depends(get_db)):
-    return db.query(models.Expense).order_by(models.Expense.date.desc()).all()
+def list_expenses(
+    category: Optional[str] = None,
+    month: Optional[str] = None,    #format: YYYY-MM, e.g. 2026-11
+    db: Session = Depends(get_db),
+):
+    query = db.query(models.Expense)
+
+    if category: query = query.filter(models.Expense.category.ilike(category))
+
+    if month:
+        try:
+            year, mon = map(int, month.split("-"))
+            start = date(year, mon, 1)
+            end = date(year + 1, 1, 1) if mon == 12 else date(year, mon + 1, 1)
+        
+        except ValueError:
+            raise HTTPException(status_code=400, detail="month must be in YYYY-MM format")
+        query = query.filter(models.Expense.date >= start,models.Expense.date < end)
+    return query.order_by(models.Expense.date.desc()).all()
 
 
 def get_expense_or_404(expense_id: int, db: Session) -> models.Expense:

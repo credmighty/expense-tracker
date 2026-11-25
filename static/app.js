@@ -6,8 +6,14 @@ const message = document.getElementById("message");
 document.getElementById("date").value = new Date().toLocaleDateString("en-CA");
 
 async function loadExpenses() {
+    const params = new URLSearchParams();
+    const month = document.getElementById("filter-month").value;
+    const category = document.getElementById("filter-category").value.trim();
+    if (month) params.set("month", month);
+    if (category) params.set("category", category);
+
     try {
-        const res = await fetch("/expenses");
+        const res = await fetch(`/expenses?${params}`);
         if (!res.ok) throw new Error("Could not load expenses");
         renderExpenses(await res.json());
     } catch (err) {
@@ -17,6 +23,9 @@ async function loadExpenses() {
 
 function renderExpenses(expenses) {
     list.innerHTML = "";
+
+    const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+    document.getElementById("total").textContent = `Total: N${total.toLocaleString()}`;
 
     if (expenses.length === 0) {
         const empty = document.createElement("li");
@@ -77,4 +86,13 @@ async function deleteExpense(id) {
     }
 }
 
-loadExpenses();
+
+document.getElementById("filter-month").addEventListener("change", loadExpenses);
+document.getElementById("filter-category").addEventListener("input", loadExpenses);
+document.getElementById("clear-filters").addEventListener("click", () => {
+    document.getElementById("filter-month").value = "";
+    document.getElementById("filter-category").value = "";
+    loadExpenses();
+})
+
+// loadExpenses();
