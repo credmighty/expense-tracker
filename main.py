@@ -1,3 +1,4 @@
+from sqlalchemy import func
 from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy.orm import Session
 from fastapi.staticfiles import StaticFiles
@@ -38,27 +39,42 @@ def create_expense(expense: schemas.ExpenseCreate, db: Session = Depends(get_db)
     return db_expense
 
 
-@app.get("/expenses", response_model=list[schemas.ExpenseOut])
-def list_expenses(
-    category: Optional[str] = None,
-    month: Optional[str] = None,    #format: YYYY-MM, e.g. 2026-11
-    db: Session = Depends(get_db),
-):
-    query = db.query(models.Expense)
-
-    if category: query = query.filter(models.Expense.category.ilike(category))
+def apply_filters(query, category: Optional[str], month: Optional[str]):
+    if category:
+        query = query.filter(models.Expense.category.ilike(category))
 
     if month:
         try:
             year, mon = map(int, month.split("-"))
             start = date(year, mon, 1)
             end = date(year + 1, 1, 1) if mon == 12 else date(year, mon + 1, 1)
-        
         except ValueError:
             raise HTTPException(status_code=400, detail="month must be in YYYY-MM format")
-        query = query.filter(models.Expense.date >= start,models.Expense.date < end)
+        query = query.filter(models.Expense.date >= start, models.Expense.date < end)
+
+    return query
+
+@app.get("/expenses", response_model=list[schemas.ExpenseOut])
+def list_expenses(
+    category: Optional[str] = None,
+    month: Optional[str] = None,    #format: YYYY-MM, e.g. 2026-11
+    db: Session = Depends(get_db),
+):
+    query = apply_filters(db.query(models.Expense), category, month)
     return query.order_by(models.Expense.date.desc()).all()
 
+
+@app.get("/summary/by-category")
+def summary_by_category(
+    category: Optional[str] = None,
+    month: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
+    total =func.sum(models.Expense.amount)
+    query = db.query(func.lower(models.Expense.category), total)
+    query = apply_filters(query, category, month)
+    rows = query.group_by(func.lower(models.Expense.category)).order_by(total.desc()).all()
+    return [{"category": name.title(), "total": amount} for name, amount in rows]
 
 def get_expense_or_404(expense_id: int, db: Session) -> models.Expense:
     expense = db.query(models.Expense).filter(models.Expense.id == expense_id).first()

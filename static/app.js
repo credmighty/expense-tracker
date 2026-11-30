@@ -1,6 +1,7 @@
 const form = document.getElementById("expense-form");
 const list = document.getElementById("expense-list");
 const message = document.getElementById("message");
+let chart = null;
 
 //default the date field to today (local time)
 document.getElementById("date").value = new Date().toLocaleDateString("en-CA");
@@ -16,6 +17,7 @@ async function loadExpenses() {
         const res = await fetch(`/expenses?${params}`);
         if (!res.ok) throw new Error("Could not load expenses");
         renderExpenses(await res.json());
+        loadChart(params);
     } catch (err) {
         message.textContent = err.message;
     }
@@ -86,6 +88,33 @@ async function deleteExpense(id) {
     }
 }
 
+async function loadChart(params) {
+    try {
+        const res = await fetch(`/summary/by-category?${params}`);
+        if (!res.ok) throw new Error("Could not load the chart");
+        renderChart(await res.json());
+    } catch (err) {
+        message.textContent = err.message;
+    }
+}
+
+function renderChart(data) {
+    if (chart) chart.destroy();
+    if (data.length === 0) return;
+
+
+    chart = new Chart(document.getElementById("category-chart"), {
+        type: "doughnut",
+        data: {
+            labels: data.map((d) => d.category),
+            datasets: [{ data: data.map((d) => d.total) }],
+        },
+        options: {
+            maintainAspectRatio: false,
+            plugins: { legend: { position: "bottom" } },
+        },
+    });
+}
 
 document.getElementById("filter-month").addEventListener("change", loadExpenses);
 document.getElementById("filter-category").addEventListener("input", loadExpenses);

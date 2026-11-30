@@ -5,6 +5,7 @@
         <meta name="viewport" content="with=device-width, initial-scale=1">
         <title>Expense Tracker</title>
         <link rel="stylesheet" href="/static/style.css">
+        <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
     </head>
     <body>
         <main>
@@ -28,8 +29,13 @@
 
             <p id="total"></p>
             
+            <div class=""chart-box>
+                <canvas id="category-chart"></canvas>
+            </div>
+
             <ul id="expense-list"></ul>
         </main>
+        <script src="https:/cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
         <script src="/static/app.js"></script>
     </body>
 </html>
