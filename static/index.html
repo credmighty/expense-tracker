@@ -13,9 +13,12 @@
             <form id="expense-form">
                 <input type="number" id="amount" placeholder="Amount" step="0.01" min="0.01" required>
                 <input type="text" id="category" placeholder="Category (e.g. Food)" required>
-                <input type="text" id="description" placeholder="Description (optional)">
+                <input type="text" id="description" placeholder="Description (optional)" class="wide">
                 <input type="date" id="date" required>
-                <button type="submit">Add expense</button>
+                <div>
+                    <button type="submit" id="submit-btn">Add expense</button>
+                    <button type="button" id="cancel-edit" class="secondary" hidden>Cancel</button>
+                </div>
             </form>
 
             <p id="message"></p>
